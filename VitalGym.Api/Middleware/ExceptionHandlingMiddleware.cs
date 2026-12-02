@@ -30,6 +30,10 @@ public class ExceptionHandlingMiddleware
         {
             await WriteAsync(context, StatusCodes.Status404NotFound, "NOT_FOUND", ex.Message);
         }
+        catch (UnauthorizedException ex)
+        {
+            await WriteAsync(context, StatusCodes.Status401Unauthorized, "UNAUTHORIZED", ex.Message);
+        }
         catch (BusinessRuleException ex)
         {
             await WriteAsync(context, StatusCodes.Status400BadRequest, ex.Code, ex.Message);

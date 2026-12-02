@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using VitalGym.Application.Common;
 using VitalGym.Application.Payments;
 
@@ -6,6 +7,7 @@ namespace VitalGym.Api.Controllers;
 
 [ApiController]
 [Route("api/payments")]
+[Authorize(Roles = Roles.AdminOrAccountant)]
 public class PaymentsController : ControllerBase
 {
     private readonly IPaymentService _service;

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using VitalGym.Application.Common;
 using VitalGym.Application.DTOs;
 using VitalGym.Application.Members;
@@ -7,6 +8,7 @@ namespace VitalGym.Api.Controllers;
 
 [ApiController]
 [Route("api/members")]
+[Authorize(Roles = Roles.AllStaff)]
 public class MembersController : ControllerBase
 {
     private readonly IMemberService _service;
@@ -33,6 +35,7 @@ public class MembersController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = Roles.AdminOrReception)]
     public async Task<ActionResult<MemberDto>> Create([FromBody] MemberInputDto input, CancellationToken ct)
     {
         var member = await _service.CreateAsync(input, ct);
@@ -40,18 +43,21 @@ public class MembersController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = Roles.AdminOrReception)]
     public async Task<ActionResult<MemberDto>> Update(Guid id, [FromBody] MemberInputDto input, CancellationToken ct)
     {
         return Ok(await _service.UpdateAsync(id, input, ct));
     }
 
     [HttpPost("{id:guid}/activate")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<MemberDto>> Activate(Guid id, CancellationToken ct)
     {
         return Ok(await _service.SetActiveAsync(id, true, ct));
     }
 
     [HttpPost("{id:guid}/deactivate")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<MemberDto>> Deactivate(Guid id, CancellationToken ct)
     {
         return Ok(await _service.SetActiveAsync(id, false, ct));

@@ -1,10 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using VitalGym.Application.Common;
 using VitalGym.Application.Plans;
 
 namespace VitalGym.Api.Controllers;
 
 [ApiController]
 [Route("api/plans")]
+[Authorize(Roles = Roles.AllStaff)]
 public class PlansController : ControllerBase
 {
     private readonly IPlanService _service;
@@ -29,6 +32,7 @@ public class PlansController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<PlanDto>> Create([FromBody] PlanInputDto input, CancellationToken ct)
     {
         var plan = await _service.CreateAsync(input, ct);
@@ -36,18 +40,21 @@ public class PlansController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<PlanDto>> Update(Guid id, [FromBody] PlanInputDto input, CancellationToken ct)
     {
         return Ok(await _service.UpdateAsync(id, input, ct));
     }
 
     [HttpPost("{id:guid}/activate")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<PlanDto>> Activate(Guid id, CancellationToken ct)
     {
         return Ok(await _service.SetActiveAsync(id, true, ct));
     }
 
     [HttpPost("{id:guid}/deactivate")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<PlanDto>> Deactivate(Guid id, CancellationToken ct)
     {
         return Ok(await _service.SetActiveAsync(id, false, ct));

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using VitalGym.Application.Common;
 using VitalGym.Application.Subscriptions;
 
@@ -6,6 +7,7 @@ namespace VitalGym.Api.Controllers;
 
 [ApiController]
 [Route("api/subscriptions")]
+[Authorize(Roles = Roles.AllStaff)]
 public class SubscriptionsController : ControllerBase
 {
     private readonly ISubscriptionService _service;
@@ -32,6 +34,7 @@ public class SubscriptionsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = Roles.AdminOrReception)]
     public async Task<ActionResult<SubscriptionDto>> Create(
         [FromBody] CreateSubscriptionDto input,
         [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
@@ -42,6 +45,7 @@ public class SubscriptionsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/cancel")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<SubscriptionDto>> Cancel(Guid id, CancellationToken ct)
     {
         return Ok(await _service.CancelAsync(id, ct));
