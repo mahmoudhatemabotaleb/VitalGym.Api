@@ -16,6 +16,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<MembershipPlan> Plans => Set<MembershipPlan>();
     public DbSet<MemberSubscription> Subscriptions => Set<MemberSubscription>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

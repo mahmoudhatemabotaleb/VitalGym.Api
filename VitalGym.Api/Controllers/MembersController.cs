@@ -27,6 +27,11 @@ public class MembersController : ControllerBase
     {
         return Ok(await _service.GetListAsync(search, page, pageSize, ct));
     }
+    [HttpGet("{id:guid}/activity")]
+    public async Task<ActionResult<MemberActivityDto>> GetActivity(Guid id, CancellationToken ct)
+    {
+        return Ok(await _service.GetActivityAsync(id, ct));
+    }
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<MemberDto>> Get(Guid id, CancellationToken ct)

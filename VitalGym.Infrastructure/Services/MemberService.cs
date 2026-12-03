@@ -4,6 +4,8 @@ using VitalGym.Application.DTOs;
 using VitalGym.Application.Members;
 using VitalGym.Domain.Entities;
 using VitalGym.Infrastructure.Data;
+using System.Globalization;
+using VitalGym.Domain.Enums;
 
 namespace VitalGym.Infrastructure.Services;
 
@@ -111,11 +113,106 @@ public class MemberService : IMemberService
         var member = await _db.Members.FirstOrDefaultAsync(m => m.Id == id, ct)
             ?? throw new NotFoundException("العضو غير موجود");
 
-        // لاحقا (مرحلة الحضور): منع الإيقاف لو للعضو حضور مفتوح
+        if (!isActive)
+        {
+            var hasOpenAttendance = await _db.AttendanceRecords
+                .AnyAsync(a => a.MemberId == id && a.CheckOutAt == null, ct);
+
+            if (hasOpenAttendance)
+            {
+                throw new BusinessRuleException("OPEN_ATTENDANCE",
+                    "لا يمكن إيقاف العضو وهو مسجل دخول، سجّل انصرافه أولا");
+            }
+        }
+
         member.IsActive = isActive;
         await _db.SaveChangesAsync(ct);
 
         return ToDto(member, false);
+    }
+    public async Task<MemberActivityDto> GetActivityAsync(Guid id, CancellationToken ct)
+    {
+        var member = await _db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct)
+            ?? throw new NotFoundException("العضو غير موجود");
+
+        var today = _clock.Today;
+        var inv = CultureInfo.InvariantCulture;
+
+        var visitCount = await _db.AttendanceRecords.CountAsync(a => a.MemberId == id, ct);
+
+        var totalPaid = await _db.Payments
+            .Where(p => p.MemberId == id)
+            .SumAsync(p => (decimal?)p.Amount, ct) ?? 0m;
+
+        var activeSubscriptions = await _db.Subscriptions.CountAsync(s =>
+            s.MemberId == id
+            && s.Status == SubscriptionStatus.Active
+            && s.StartDate <= today
+            && s.EndDate >= today, ct);
+
+        var subscriptions = await _db.Subscriptions
+            .AsNoTracking()
+            .Include(s => s.Plan)
+            .Where(s => s.MemberId == id)
+            .OrderByDescending(s => s.StartDate)
+            .Take(100)
+            .ToListAsync(ct);
+
+        var payments = await _db.Payments
+            .AsNoTracking()
+            .Where(p => p.MemberId == id)
+            .OrderByDescending(p => p.PaymentDate)
+            .Take(100)
+            .ToListAsync(ct);
+
+        var visits = await _db.AttendanceRecords
+            .AsNoTracking()
+            .Where(a => a.MemberId == id)
+            .OrderByDescending(a => a.CheckInAt)
+            .Take(100)
+            .ToListAsync(ct);
+
+        var events = new List<ActivityEventDto>();
+
+        events.AddRange(subscriptions.Select(s => new ActivityEventDto
+        {
+            Type = ActivityEventType.Subscription,
+            OccurredAtUtc = _clock.LocalDateToUtcStart(s.StartDate),
+            Title = "اشتراك " + s.Plan.Name + (s.Status == SubscriptionStatus.Cancelled ? " (ملغي)" : string.Empty),
+            Details = $"{s.StartDate:yyyy-MM-dd} إلى {s.EndDate:yyyy-MM-dd} | السعر {s.PriceAtPurchase.ToString("0.00", inv)}"
+        }));
+
+        events.AddRange(payments.Select(p => new ActivityEventDto
+        {
+            Type = ActivityEventType.Payment,
+            OccurredAtUtc = p.PaymentDate,
+            Title = "دفعة " + p.Amount.ToString("0.00", inv),
+            Details = p.Method + (string.IsNullOrWhiteSpace(p.ReferenceNo) ? string.Empty : " | مرجع " + p.ReferenceNo)
+        }));
+
+        events.AddRange(visits.Select(a => new ActivityEventDto
+        {
+            Type = ActivityEventType.Attendance,
+            OccurredAtUtc = a.CheckInAt,
+            Title = a.CheckOutAt == null ? "دخول (لم يسجل انصراف)" : "زيارة",
+            Details = a.CheckOutAt == null
+                ? null
+                : "الانصراف: " + a.CheckOutAt.Value.ToString("yyyy-MM-dd HH:mm", inv) + " UTC"
+        }));
+
+        return new MemberActivityDto
+        {
+            MemberId = member.Id,
+            MemberName = member.FullName,
+            MemberCode = member.MemberCode,
+            VisitCount = visitCount,
+            TotalPaid = totalPaid,
+            ActiveSubscriptions = activeSubscriptions,
+            Timeline = events
+                .OrderByDescending(e => e.OccurredAtUtc)
+                .Take(100)
+                .ToList()
+        };
     }
 
     private void ValidateBirthDate(DateOnly? dateOfBirth)

@@ -153,6 +153,43 @@ namespace VitalGym.Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("VitalGym.Domain.Entities.AttendanceRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CheckInAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CheckOutAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("RecordedBy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CheckInAt");
+
+                    b.HasIndex("MemberId")
+                        .IsUnique()
+                        .HasFilter("[CheckOutAt] IS NULL");
+
+                    b.ToTable("AttendanceRecords", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AttendanceRecords_Times", "[CheckOutAt] IS NULL OR [CheckOutAt] >= [CheckInAt]");
+                        });
+                });
+
             modelBuilder.Entity("VitalGym.Domain.Entities.Member", b =>
                 {
                     b.Property<Guid>("Id")
@@ -496,6 +533,17 @@ namespace VitalGym.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("VitalGym.Domain.Entities.AttendanceRecord", b =>
+                {
+                    b.HasOne("VitalGym.Domain.Entities.Member", "Member")
+                        .WithMany("AttendanceRecords")
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Member");
+                });
+
             modelBuilder.Entity("VitalGym.Domain.Entities.MemberSubscription", b =>
                 {
                     b.HasOne("VitalGym.Domain.Entities.Member", "Member")
@@ -535,6 +583,8 @@ namespace VitalGym.Infrastructure.Migrations
 
             modelBuilder.Entity("VitalGym.Domain.Entities.Member", b =>
                 {
+                    b.Navigation("AttendanceRecords");
+
                     b.Navigation("Payments");
 
                     b.Navigation("Subscriptions");

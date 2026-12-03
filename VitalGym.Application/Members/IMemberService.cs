@@ -10,4 +10,5 @@ public interface IMemberService
     Task<MemberDto> CreateAsync(MemberInputDto input, CancellationToken ct);
     Task<MemberDto> UpdateAsync(Guid id, MemberInputDto input, CancellationToken ct);
     Task<MemberDto> SetActiveAsync(Guid id, bool isActive, CancellationToken ct);
+    Task<MemberActivityDto> GetActivityAsync(Guid id, CancellationToken ct);
 }

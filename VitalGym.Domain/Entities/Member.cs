@@ -22,4 +22,5 @@ public class Member
 
     public ICollection<MemberSubscription> Subscriptions { get; set; } = new List<MemberSubscription>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
+    public ICollection<AttendanceRecord> AttendanceRecords { get; set; } = new List<AttendanceRecord>();
 }

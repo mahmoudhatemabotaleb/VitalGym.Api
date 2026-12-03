@@ -6,7 +6,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using VitalGym.Api.Middleware;
+using VitalGym.Application.Attendance;
 using VitalGym.Application.Auth;
+using VitalGym.Application.Cards;
 using VitalGym.Application.Common;
 using VitalGym.Application.Members;
 using VitalGym.Application.Payments;
@@ -65,6 +67,8 @@ builder.Services.AddScoped<IPlanService, PlanService>();
 builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+builder.Services.AddScoped<IMemberCardService, MemberCardService>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
