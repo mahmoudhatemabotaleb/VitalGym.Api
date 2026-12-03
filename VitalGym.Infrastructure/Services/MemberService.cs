@@ -171,6 +171,13 @@ public class MemberService : IMemberService
             .OrderByDescending(a => a.CheckInAt)
             .Take(100)
             .ToListAsync(ct);
+         var classVisits = await _db.ClassBookings
+            .AsNoTracking()
+            .Include(b => b.Class)
+            .Where(b => b.MemberId == id && b.Status == BookingStatus.Attended)
+            .OrderByDescending(b => b.Class.StartsAt)
+            .Take(100)
+            .ToListAsync(ct);
 
         var events = new List<ActivityEventDto>();
 
@@ -198,6 +205,13 @@ public class MemberService : IMemberService
             Details = a.CheckOutAt == null
                 ? null
                 : "الانصراف: " + a.CheckOutAt.Value.ToString("yyyy-MM-dd HH:mm", inv) + " UTC"
+        }));
+        events.AddRange(classVisits.Select(b => new ActivityEventDto
+        {
+            Type = ActivityEventType.ClassAttendance,
+            OccurredAtUtc = b.Class.StartsAt,
+            Title = "حصة " + b.Class.Name,
+            Details = null
         }));
 
         return new MemberActivityDto

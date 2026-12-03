@@ -10,5 +10,6 @@ public enum ActivityEventType
 {
     Subscription,
     Payment,
-    Attendance
+    Attendance,
+    ClassAttendance
 }

@@ -8,12 +8,15 @@ using Microsoft.OpenApi.Models;
 using VitalGym.Api.Middleware;
 using VitalGym.Application.Attendance;
 using VitalGym.Application.Auth;
+using VitalGym.Application.Bookings;
 using VitalGym.Application.Cards;
+using VitalGym.Application.Classes;
 using VitalGym.Application.Common;
 using VitalGym.Application.Members;
 using VitalGym.Application.Payments;
 using VitalGym.Application.Plans;
 using VitalGym.Application.Subscriptions;
+using VitalGym.Application.Trainers;
 using VitalGym.Infrastructure.Data;
 using VitalGym.Infrastructure.Identity;
 using VitalGym.Infrastructure.Services;
@@ -69,6 +72,9 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddScoped<IMemberCardService, MemberCardService>();
+builder.Services.AddScoped<ITrainerService, TrainerService>();
+builder.Services.AddScoped<IGymClassService, GymClassService>();
+builder.Services.AddScoped<IClassBookingService, ClassBookingService>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));

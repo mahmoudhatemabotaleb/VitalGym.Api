@@ -190,6 +190,80 @@ namespace VitalGym.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("VitalGym.Domain.Entities.ClassBooking", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("BookedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ClassId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId");
+
+                    b.HasIndex("ClassId", "MemberId")
+                        .IsUnique();
+
+                    b.ToTable("ClassBookings", (string)null);
+                });
+
+            modelBuilder.Entity("VitalGym.Domain.Entities.GymClass", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EndsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Room")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("TrainerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StartsAt");
+
+                    b.HasIndex("TrainerId");
+
+                    b.ToTable("GymClasses", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_GymClasses_Capacity", "[Capacity] > 0");
+
+                            t.HasCheckConstraint("CK_GymClasses_Times", "[EndsAt] > [StartsAt]");
+                        });
+                });
+
             modelBuilder.Entity("VitalGym.Domain.Entities.Member", b =>
                 {
                     b.Property<Guid>("Id")
@@ -409,6 +483,41 @@ namespace VitalGym.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("VitalGym.Domain.Entities.Trainer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateOnly?>("HireDate")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Specialty")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Trainers", (string)null);
+                });
+
             modelBuilder.Entity("VitalGym.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -544,6 +653,35 @@ namespace VitalGym.Infrastructure.Migrations
                     b.Navigation("Member");
                 });
 
+            modelBuilder.Entity("VitalGym.Domain.Entities.ClassBooking", b =>
+                {
+                    b.HasOne("VitalGym.Domain.Entities.GymClass", "Class")
+                        .WithMany("Bookings")
+                        .HasForeignKey("ClassId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VitalGym.Domain.Entities.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Class");
+
+                    b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("VitalGym.Domain.Entities.GymClass", b =>
+                {
+                    b.HasOne("VitalGym.Domain.Entities.Trainer", "Trainer")
+                        .WithMany("Classes")
+                        .HasForeignKey("TrainerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Trainer");
+                });
+
             modelBuilder.Entity("VitalGym.Domain.Entities.MemberSubscription", b =>
                 {
                     b.HasOne("VitalGym.Domain.Entities.Member", "Member")
@@ -581,6 +719,11 @@ namespace VitalGym.Infrastructure.Migrations
                     b.Navigation("Subscription");
                 });
 
+            modelBuilder.Entity("VitalGym.Domain.Entities.GymClass", b =>
+                {
+                    b.Navigation("Bookings");
+                });
+
             modelBuilder.Entity("VitalGym.Domain.Entities.Member", b =>
                 {
                     b.Navigation("AttendanceRecords");
@@ -598,6 +741,11 @@ namespace VitalGym.Infrastructure.Migrations
             modelBuilder.Entity("VitalGym.Domain.Entities.MembershipPlan", b =>
                 {
                     b.Navigation("Subscriptions");
+                });
+
+            modelBuilder.Entity("VitalGym.Domain.Entities.Trainer", b =>
+                {
+                    b.Navigation("Classes");
                 });
 #pragma warning restore 612, 618
         }

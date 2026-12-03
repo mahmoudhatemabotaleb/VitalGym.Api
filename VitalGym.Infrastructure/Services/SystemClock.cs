@@ -41,4 +41,20 @@ public class SystemClock : IClock
 
         return TimeZoneInfo.ConvertTimeToUtc(local, Zone);
     }
+    public DateTime LocalToUtc(DateTime local)
+    {
+        var unspecified = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+
+        if (Zone.IsInvalidTime(unspecified))
+        {
+            unspecified = unspecified.AddHours(1);
+        }
+
+        return TimeZoneInfo.ConvertTimeToUtc(unspecified, Zone);
+    }
+
+    public DateTime UtcToLocal(DateTime utc)
+    {
+        return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone);
+    }
 }

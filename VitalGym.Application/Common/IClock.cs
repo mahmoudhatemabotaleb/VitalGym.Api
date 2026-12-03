@@ -11,4 +11,6 @@ public interface IClock
     DateTime UtcNow { get; }
     DateOnly Today { get; }
     DateTime LocalDateToUtcStart(DateOnly date);
+    DateTime LocalToUtc(DateTime local);
+    DateTime UtcToLocal(DateTime utc);
 }
