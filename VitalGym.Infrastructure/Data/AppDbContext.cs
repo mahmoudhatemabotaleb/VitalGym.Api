@@ -20,6 +20,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Trainer> Trainers => Set<Trainer>();
     public DbSet<GymClass> GymClasses => Set<GymClass>();
     public DbSet<ClassBooking> ClassBookings => Set<ClassBooking>();
+    public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<DailyCashClosing> CashClosings => Set<DailyCashClosing>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -19,5 +19,4 @@ public class GymClassDto
     public int AvailableSeats { get; set; }
     public string? Room { get; set; }
     public bool IsCancelled { get; set; }
-}   }
-}
+}   
