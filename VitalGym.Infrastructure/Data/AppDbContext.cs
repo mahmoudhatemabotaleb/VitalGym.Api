@@ -22,6 +22,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<ClassBooking> ClassBookings => Set<ClassBooking>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<DailyCashClosing> CashClosings => Set<DailyCashClosing>();
+    public DbSet<GymSettings> Settings => Set<GymSettings>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

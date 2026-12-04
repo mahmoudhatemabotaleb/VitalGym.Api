@@ -53,6 +53,7 @@ public class ExceptionHandlingMiddleware
 
     private static Task WriteAsync(HttpContext context, int status, string code, string message)
     {
+        context.Items["ErrorCode"] = code;
         context.Response.StatusCode = status;
         context.Response.ContentType = "application/json; charset=utf-8";
 

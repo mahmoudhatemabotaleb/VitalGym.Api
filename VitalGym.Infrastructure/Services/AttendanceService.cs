@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Globalization;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
 using VitalGym.Application.Attendance;
 using VitalGym.Application.Common;
 using VitalGym.Domain.Entities;
@@ -188,5 +190,122 @@ public class AttendanceService : IAttendanceService
                 RecordedBy = a.RecordedBy
             }).ToList()
         };
+
     }
+    public async Task<(byte[] Content, string FileName)> ExportCsvAsync(
+    DateOnly? from, DateOnly? to, Guid? memberId, bool openOnly, CancellationToken ct)
+    {
+        const int MaxRows = 100_000;
+
+        if (!from.HasValue && !to.HasValue)
+        {
+            from = _clock.Today;
+            to = _clock.Today;
+        }
+
+        if (from.HasValue && to.HasValue && to.Value < from.Value)
+        {
+            throw new BusinessRuleException("INVALID_DATE_RANGE", "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية");
+        }
+
+        var query = _db.AttendanceRecords.AsNoTracking().AsQueryable();
+
+        if (memberId.HasValue)
+        {
+            query = query.Where(a => a.MemberId == memberId.Value);
+        }
+
+        if (openOnly)
+        {
+            query = query.Where(a => a.CheckOutAt == null);
+        }
+
+        if (from.HasValue)
+        {
+            var fromUtc = _clock.LocalDateToUtcStart(from.Value);
+            query = query.Where(a => a.CheckInAt >= fromUtc);
+        }
+
+        if (to.HasValue)
+        {
+            var toUtc = _clock.LocalDateToUtcStart(to.Value.AddDays(1));
+            query = query.Where(a => a.CheckInAt < toUtc);
+        }
+
+        var total = await query.CountAsync(ct);
+
+        if (total > MaxRows)
+        {
+            throw new BusinessRuleException("EXPORT_TOO_LARGE",
+                $"عدد النتائج ({total}) أكبر من الحد المسموح للتصدير ({MaxRows}). ضيّق الفترة وحاول مرة أخرى");
+        }
+
+        // بنجيب كل النتائج المطابقة مرة واحدة (مش صفحة بس)
+        var rows = await query
+            .OrderBy(a => a.CheckInAt)
+            .Select(a => new
+            {
+                a.Member.MemberCode,
+                a.Member.FullName,
+                a.CheckInAt,
+                a.CheckOutAt,
+                a.RecordedBy
+            })
+            .ToListAsync(ct);
+
+        var inv = CultureInfo.InvariantCulture;
+        var sb = new StringBuilder();
+
+        sb.Append("MemberCode,MemberName,CheckIn,CheckOut,DurationMinutes,RecordedBy\r\n");
+
+        foreach (var r in rows)
+        {
+            var checkIn = _clock.UtcToLocal(r.CheckInAt);
+            var checkOut = r.CheckOutAt.HasValue ? _clock.UtcToLocal(r.CheckOutAt.Value) : (DateTime?)null;
+
+            var minutes = r.CheckOutAt.HasValue
+                ? ((int)Math.Round((r.CheckOutAt.Value - r.CheckInAt).TotalMinutes)).ToString(inv)
+                : string.Empty;
+
+            sb.Append(CsvCell(r.MemberCode)).Append(',')
+              .Append(CsvCell(r.FullName)).Append(',')
+              .Append(checkIn.ToString("yyyy-MM-dd HH:mm", inv)).Append(',')
+              .Append(checkOut.HasValue ? checkOut.Value.ToString("yyyy-MM-dd HH:mm", inv) : string.Empty).Append(',')
+              .Append(minutes).Append(',')
+              .Append(CsvCell(r.RecordedBy))
+              .Append("\r\n");
+        }
+
+        var utf8Bom = new UTF8Encoding(true);
+        var body = utf8Bom.GetBytes(sb.ToString());
+        var content = utf8Bom.GetPreamble().Concat(body).ToArray();
+
+        var fileName = $"attendance-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}.csv";
+
+        return (content, fileName);
+    }
+
+    private static string CsvCell(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        var v = value;
+
+        // حماية من CSV Injection: الخلية اللي بتبدأ برمز معادلة بتتحول لنص عادي
+        if (v[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
+        {
+            v = "'" + v;
+        }
+
+        if (v.IndexOfAny(new[] { ',', '"', '\n', '\r' }) >= 0)
+        {
+            v = "\"" + v.Replace("\"", "\"\"") + "\"";
+        }
+
+        return v;
+    }
+
 }

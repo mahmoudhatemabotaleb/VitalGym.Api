@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using VitalGym.Api.Middleware;
 using VitalGym.Application.Attendance;
+using VitalGym.Application.Audit;
 using VitalGym.Application.Auth;
 using VitalGym.Application.Bookings;
 using VitalGym.Application.Cards;
@@ -19,6 +20,7 @@ using VitalGym.Application.Members;
 using VitalGym.Application.Payments;
 using VitalGym.Application.Plans;
 using VitalGym.Application.Reports;
+using VitalGym.Application.Settings;
 using VitalGym.Application.Subscriptions;
 using VitalGym.Application.Trainers;
 using VitalGym.Infrastructure.Data;
@@ -83,6 +85,8 @@ builder.Services.AddScoped<IExpenseService, ExpenseService>();
 builder.Services.AddScoped<ICashClosingService, CashClosingService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IGymSettingsService, GymSettingsService>();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -117,6 +121,9 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
+
+app.UseMiddleware<AuditLoggingMiddleware>();
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 

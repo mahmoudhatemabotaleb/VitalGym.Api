@@ -31,6 +31,17 @@ public class AttendanceController : ControllerBase
     {
         return Ok(await _service.GetListAsync(from, to, memberId, openOnly, page, pageSize, ct));
     }
+    [HttpGet("export")]
+    public async Task<IActionResult> Export(
+    [FromQuery] DateOnly? from,
+    [FromQuery] DateOnly? to,
+    [FromQuery] Guid? memberId,
+    [FromQuery] bool openOnly = false,
+    CancellationToken ct = default)
+    {
+        var (content, fileName) = await _service.ExportCsvAsync(from, to, memberId, openOnly, ct);
+        return File(content, "text/csv; charset=utf-8", fileName);
+    }
 
     [HttpPost("check-in")]
     public async Task<ActionResult<AttendanceDto>> CheckIn([FromBody] CheckInDto input, CancellationToken ct)
